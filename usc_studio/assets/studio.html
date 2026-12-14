@@ -1,0 +1,89 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>USC Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#142f3d;font:16px/1.6 Arial,sans-serif}header{background:white;border-bottom:1px solid #dce4e1}.bar,main{width:min(1140px,93%);margin:auto}.bar,.brand,.actions,.heading,.line,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bar,.heading,.line{justify-content:space-between}.bar{padding:16px 0}.brand{font-size:21px;letter-spacing:-.5px;direction:ltr}.brand svg{width:39px;height:39px}.brand sup{font-size:12px;border:1px solid #ccdcd8;border-radius:6px;padding:2px 6px;color:#38685e}button,input,select{font:inherit;color:inherit;border:1px solid #ccd9d5;border-radius:9px;background:white;padding:9px 14px;min-width:0}button{cursor:pointer;font-weight:600;font-size:15px}button:hover{border-color:#08725c;background:#effaf6}button.primary{color:white;background:#09604f;border-color:#09604f}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #159581;outline-offset:3px}
+main{padding:28px 0}h1,h2,p{margin:0}h1{font-size:30px}h2{font-size:19px}small,footer,.muted{color:#526c75}#stats{display:grid;grid-template-columns:repeat(4,1fr);margin:24px 0;border-radius:18px;overflow:hidden;background:#123444;color:white;padding:24px 0}#stats div{padding:0 25px;border-inline-end:1px solid #ffffff28}#stats b{display:block;font-size:36px;line-height:1.25;letter-spacing:-1px}#stats span{font-size:15px;color:#c9dedf}#stats div:nth-child(2) b{color:#77e3c2}#stats div:nth-child(3) b{color:#ffce92}
+nav{gap:18px;border-bottom:1px solid #d3dfda}nav button{border:0;background:none;border-radius:0;padding:12px 3px;color:#576972}nav button[aria-pressed=true]{color:#026752;border-bottom:3px solid #06745d}.filters{display:grid;grid-template-columns:minmax(150px,2fr) 1fr 1fr auto;gap:10px;margin:20px 0 12px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:12px 0 24px}article{background:white;border:1px solid #d9e2df;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px;overflow-wrap:anywhere}article .bottom{margin-top:auto}.badge{background:#e2f5ee;color:#126450;border-radius:6px;font-size:13px;font-weight:bold;padding:3px 10px}.blocked{background:#fff1dc;color:#8a4908}.mark{font-size:22px;line-height:1;padding:6px 9px;border-color:transparent}.mark[aria-pressed=true]{background:#fff2ce;color:#8c5900}bdi{unicode-bidi:isolate}.meter{height:6px;border-radius:8px;background:#edf1f0;overflow:hidden;margin-top:7px}.meter div{background:#189079;height:100%}.meter .low{background:#c8832c}details{margin-top:15px;border-top:1px solid #e7eeec;padding-top:10px}summary{cursor:pointer;color:#066756;font-weight:bold;font-size:14px}details p{font-size:14px;margin:8px 0}.note{background:#fff4e3;color:#77430b;padding:9px;border-radius:8px}footer{font-size:14px;padding:15px 0;border-top:1px solid #d3dfda}#message{color:#066756}#empty{margin:30px auto;text-align:center}code{font-size:12px;overflow-wrap:anywhere}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.actions{gap:6px}.bar{gap:10px}.bar button{font-size:13px;padding:7px 10px}.heading h1{font-size:25px}.filters input{grid-column:1/-1}.filters button{grid-column:1/-1}#stats{grid-template-columns:1fr 1fr;gap:18px 0;padding:18px 0;margin:18px 0}#stats div{padding:0 16px}#stats b{font-size:28px}main{padding-top:17px}nav{gap:10px}nav button{font-size:14px}select{padding:8px;font-size:14px}}
+</style></head><body>
+<header><div class="bar"><div class="brand"><!--logo--><b>USC Studio</b><sup>3.0</sup></div><div class="actions"><button id="lang"></button><button id="open"></button><input id="file" hidden type="file" accept=".json"><button class="primary" id="save"></button></div></div></header>
+<main><div class="heading"><div><h1 id="title"></h1><p class="muted" id="subtitle"></p></div></div><div id="stats"></div><nav id="tabs"></nav>
+<div class="filters"><input type="search" id="q"><select id="status"></select><select id="sort"></select><button id="reset"></button></div>
+<div class="line"><small id="count" aria-live="polite"></small><small id="message" role="status"></small></div>
+<div class="grid" id="cards"></div><p id="empty" hidden></p><footer id="foot"></footer></main>
+<script>
+'use strict';
+const seed=/*snapshot*/;
+const $=id=>document.getElementById(id);
+let ar=true,tab=0,db=seed.data,stars=new Set();
+const tr=(a,b)=>ar?a:b;
+function el(tag,value,cls){const x=document.createElement(tag);if(value!=null)x.textContent=value;if(cls)x.className=cls;return x}
+function opts(id,items){let old=$(id).selectedIndex;$(id).replaceChildren(...items.map(t=>el('option',t)));$(id).selectedIndex=Math.max(0,old)}
+function labels(){
+ document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';
+ const text={lang:ar?'English':'العربية',open:tr('فتح دليل','Open catalog'),save:tr('تصدير المختارة','Export selection'),title:tr('إدارة المهارات','Skill manager'),subtitle:tr('راجع التوافق والقيود، واختر المهارات التي تريد مقارنتها.','Review compatibility and restrictions, then shortlist skills for comparison.'),reset:tr('مسح الفلاتر','Clear filters'),empty:tr('لا توجد مهارات مطابقة','No matching skills'),foot:tr('تعمل الواجهة على جهازك. الاختيارات مؤقتة ويمكن تصديرها كدليل JSON. الدرجة لفحص الملفات فقط. التثبيت وتشغيل الشيفرة خارج هذه الصفحة.','Local session. Export selections as a JSON catalog before closing. Scores cover file checks only. This page cannot install skills or execute their code.')};
+ Object.entries(text).forEach(([id,t])=>$(id).textContent=t);
+ $('q').placeholder=tr('ابحث بالاسم أو المجال أو المصدر','Search by name, topic or source');
+ $('q').setAttribute('aria-label',$('q').placeholder);
+ opts('status',ar?['كل الحالات','للمراجعة','متوقفة','تعارضات']:['All statuses','Review','Blocked','Conflicts']);
+ opts('sort',ar?['حسب الاسم','الأعلى توافقاً','الأقل توافقاً']:['Name','Highest score','Lowest score']);
+ $('sort').setAttribute('aria-label',tr('الترتيب','Sort'));$('status').setAttribute('aria-label',tr('الحالة','Status'));
+ $('message').textContent='';draw()
+}
+function draw(){
+ const rows=db.rows,blocked=rows.filter(r=>r.status==='blocked').length;
+ const changes=rows.filter(r=>['modified','added','review-changed'].includes(r.change));
+ const stats=[rows.length,rows.length-blocked,blocked,rows.filter(r=>r.conflicts.length).length];
+ $('stats').replaceChildren(...stats.map((v,i)=>{let d=el('div');d.append(el('b',v),el('span',(ar?['كل المهارات','للمراجعة','متوقفة','فيها تعارض']:['Total skills','Review','Blocked','Conflicts'])[i]));return d}));
+ $('tabs').replaceChildren(...[tr('الدليل','Catalog'),tr('المختارة','Selected')+' ('+stars.size+')',tr('التغييرات','Changes')+' ('+(changes.length+db.removed.length)+')'].map((t,i)=>{let b=el('button',t);b.setAttribute('aria-pressed',String(i===tab));b.onclick=()=>{tab=i;draw();$('tabs').children[i].focus()};return b}));
+ $('save').disabled=!stars.size;
+ const terms=$('q').value.toLowerCase().trim().split(/\s+/),s=$('status').selectedIndex,o=$('sort').selectedIndex;
+ const shown=rows.filter(r=>{
+ let corpus=[r.id,r.name,seed.titles[r.name],r.description,...r.tags,...r.tags.map(k=>seed.groups[k])].join(' ').toLowerCase();
+ return terms.every(t=>corpus.includes(t))&&(!tab||(tab===1?stars.has(r.id):changes.includes(r)))&&(!s||(s===3?r.conflicts.length:r.status===(s===1?'review':'blocked')))});
+ shown.sort((a,b)=>(o?(o===1?b.score-a.score:a.score-b.score):0)||a.name.localeCompare(b.name));
+ const gone=tab===2&&!s?db.removed.filter(id=>terms.every(t=>id.toLowerCase().includes(t))):[];
+ $('count').textContent=tr('عدد النتائج ','Results ')+(shown.length+gone.length);
+ $('empty').hidden=!!(shown.length+gone.length);
+ $('cards').replaceChildren(...shown.map(card),...gone.map(id=>{let a=el('article');a.append(el('strong',tr('غابت عن الدليل الجديد','Missing from latest catalog')),el('bdi',id));return a}))
+}
+function card(r){
+ const a=el('article'),top=el('div',null,'line'),pin=el('button',stars.has(r.id)?'★':'☆','mark'),bad=r.status==='blocked';
+ pin.setAttribute('aria-pressed',String(stars.has(r.id)));pin.setAttribute('aria-label',tr('اختيار ','Select ')+r.name);
+ pin.onclick=()=>{let i=[...$('cards').children].indexOf(a);stars.has(r.id)?stars.delete(r.id):stars.add(r.id);draw();let p=$('cards').children[i]?.querySelector('button');(p||$('tabs').children[tab]).focus({preventScroll:true})};
+ top.append(el('span',bad?tr('متوقفة','Blocked'):tr('للمراجعة','Review'),'badge'+(bad?' blocked':'')),pin);
+ const title=el('div');title.append(el('h2',ar&&Object.hasOwn(seed.titles,r.name)?seed.titles[r.name]:r.name),el('bdi',ar?r.name:r.source,'muted'));
+ const bottom=el('div',null,'bottom'),score=el('div',null,'line'),bar=el('div',null,'meter'),fill=el('div',null,bad?'low':'');
+ fill.style.width=r.score+'%';bar.append(fill);
+ score.append(el('small',tr('توافق الملفات','File compatibility')),el('bdi',r.score+' / 100'));
+ const detail=el('details');detail.append(el('summary',tr('المصدر والتفاصيل','Source and details')));
+ const notes=[...r.controls,...r.conflicts,...r.issues];
+ if(notes.length)detail.append(el('p',notes.join(' · '),'note'));
+ if(r.description){let d=el('p',r.description);d.dir='auto';detail.append(d)}
+ detail.append(el('p',tr('مسار المصدر','Source path')),el('bdi',r.id),el('p',tr('عدد الملفات ','Files ')+Object.keys(r.files).length));
+ if(r.controls_changed)detail.append(el('p',tr('تغيّرت القيود','Controls changed'),'note'));
+ if(r.changed_files?.length)detail.append(el('code',r.changed_files.join(' · ')));
+ if(r.candidate)detail.append(el('p','SHA-256'),el('code',r.candidate));
+ bottom.append(score,bar,detail);a.append(top,title,bottom);return a
+}
+function valid(data){
+ const strings=a=>Array.isArray(a)&&a.every(x=>typeof x==='string');
+ return data?.schema==='usc-catalog-1'&&Array.isArray(data.rows)&&data.rows.length<=2000&&strings(data.removed)&&
+ data.rows.every(r=>r&&typeof r.name==='string'&&typeof r.id==='string'&&typeof r.description==='string'&&typeof r.source==='string'&&['review','blocked'].includes(r.status)&&Number.isInteger(r.score)&&r.score>=0&&r.score<=100&&r.files&&typeof r.files==='object'&&[r.tags,r.controls,r.issues,r.conflicts,r.changed_files??[]].every(strings))&&new Set(data.rows.map(r=>r.id)).size===data.rows.length
+}
+function reset(){$('q').value='';$('status').selectedIndex=0;$('sort').selectedIndex=0;draw()}
+$('lang').onclick=()=>{ar=!ar;labels()};$('reset').onclick=reset;$('open').onclick=()=>$('file').click();
+$('file').onchange=async ev=>{
+ let f=ev.target.files[0];if(!f)return;
+ try{if(f.size>16000000)throw Error();let data=JSON.parse(await f.text());if(!valid(data))throw Error();
+ if(stars.size&&!confirm(tr('فتح دليل جديد يمسح الاختيار الحالي. متابعة؟','Opening another catalog clears your current selection. Continue?')))return;
+ db=data;tab=0;stars.clear();reset();$('message').textContent=tr('تم فتح الدليل','Catalog opened')}
+ catch{$('message').textContent=tr('تعذر فتح الملف. اختر دليل USC بصيغة JSON.','Choose a valid USC catalog JSON file.')}finally{ev.target.value=''}
+};
+$('save').onclick=()=>{let a=el('a');let subset={schema:db.schema,rows:db.rows.filter(r=>stars.has(r.id)),removed:[]};
+ let url=URL.createObjectURL(new Blob([JSON.stringify(subset,null,2)],{type:'application/json'}));a.href=url;a.download='USC-Selection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)};
+for(const id of ['status','sort','q'])$(id).oninput=draw;
+labels();
+</script></body></html>

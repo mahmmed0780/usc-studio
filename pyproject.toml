@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+license = {file = "LICENSE"}
+authors = [{name = "mahmmed0780"}]
+name = "usc-studio-local"
+version = "3.0.0"
+description = "Review, compare and package agent skills"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["PyYAML>=6.0.2,<7","packaging>=23"]
+
+[project.optional-dependencies]
+pdf = ["pypdf>=5"]
+tokens = ["tiktoken>=0.8"]
+
+[project.scripts]
+usc = "usc_studio:main"
+
+[tool.setuptools]
+packages = ["usc_studio"]
+
+[tool.setuptools.package-data]
+usc_studio = ["scripts/*.py", "assets/*.svg", "assets/*.html", "references/*.md"]
